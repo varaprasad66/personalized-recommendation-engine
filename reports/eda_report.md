@@ -4,9 +4,11 @@
 - **Total Events**: 15,000
 - **Unique Visitors**: 1,016
 - **Unique Items**: 400
+- **Unique Visitor-Item Pairs**: 7,559
 - **Item Property Snapshots**: 25,000
+- **Distinct Properties**: 7 (n-prefixed rows: 10,725, 42.90%)
 - **Categories**: 45
-- **Interaction Matrix Sparsity**: 0.963091
+- **Interaction Matrix Sparsity**: 0.981400
 - **Time Range**: 2015-06-01 00:03:07 UTC -> 2015-09-28 23:58:54 UTC
 
 ## 2. Event Funnel & Skew
@@ -39,6 +41,9 @@
 
 ## 6. Point-in-Time Item Snapshot (As-Of `model_train_end`)
 - **Cutoff**: 2015-08-12 00:49:46 UTC
-- **Items with Properties**: 400
-- **Available Items**: 350
+- **Snapshot Items**: 400
+- **Available (`true`)**: 350
+- **Unavailable (`false`)**: 50
+- **Missing Availability (`NULL`)**: 0
+- **Items Without Properties**: 0
 - **Max Category Depth**: 4

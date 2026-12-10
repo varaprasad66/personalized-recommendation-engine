@@ -4,13 +4,21 @@
     "total_events": 15000,
     "unique_visitors": 1016,
     "unique_items": 400,
+    "unique_user_item_pairs": 7559,
     "item_property_rows": 25000,
     "categories_count": 45,
-    "matrix_sparsity": 0.963091,
+    "matrix_sparsity": 0.9814,
     "min_timestamp_ms": 1433116987456,
     "max_timestamp_ms": 1443484734467,
     "min_iso": "2015-06-01 00:03:07 UTC",
     "max_iso": "2015-09-28 23:58:54 UTC"
+  },
+  "item_properties_stats": {
+    "distinct_properties": 7,
+    "n_prefixed_value_rows": 10725,
+    "n_prefixed_value_share": 0.429,
+    "items_with_categoryid": 400,
+    "items_with_available": 400
   },
   "event_breakdown": {
     "view": 14076,
@@ -40,6 +48,9 @@
     "cutoff_iso": "2015-08-12 00:49:46 UTC",
     "snapshot_items": 400,
     "available_items": 350,
+    "unavailable_items": 50,
+    "missing_availability_items": 0,
+    "items_without_properties": 0,
     "max_category_depth": 4
   },
   "temporal_splits": {

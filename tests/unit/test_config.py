@@ -11,6 +11,7 @@ from src.config import (
     SplitRatiosConfig,
     TemporalSplitConfig,
     UserTiersConfig,
+    ValidationConfig,
     load_config,
 )
 
@@ -39,4 +40,13 @@ def test_explicit_cutoffs_must_be_strictly_increasing() -> None:
                 val_end=3000,
             ),
             user_tiers=UserTiersConfig(),
+        )
+
+
+def test_validation_config_rejects_inverted_timestamp_bounds() -> None:
+    with pytest.raises(ValidationError, match="max_timestamp_ms"):
+        ValidationConfig(
+            allowed_events=["view"],
+            min_timestamp_ms=2_000_000_000_000,
+            max_timestamp_ms=1_000_000_000_000,
         )

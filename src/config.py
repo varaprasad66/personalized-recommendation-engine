@@ -61,8 +61,15 @@ class IngestionConfig(BaseModel):
 class ValidationConfig(BaseModel):
     allowed_events: list[str]
     min_timestamp_ms: int = Field(ge=0)
+    max_timestamp_ms: int = Field(default=2_500_000_000_000, ge=0)
     max_null_fraction_category: float = Field(default=0.0, ge=0.0, le=1.0)
     fail_on_quality_error: bool = True
+
+    @model_validator(mode="after")
+    def check_timestamp_bounds(self) -> ValidationConfig:
+        if self.max_timestamp_ms <= self.min_timestamp_ms:
+            raise ValueError("max_timestamp_ms must be greater than min_timestamp_ms")
+        return self
 
 
 class SplitRatiosConfig(BaseModel):

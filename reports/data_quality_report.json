@@ -32,9 +32,9 @@
       "details": "invalid_event_rows=0"
     },
     {
-      "name": "events_min_timestamp",
+      "name": "events_timestamp_range",
       "passed": true,
-      "details": "rows_below_min_ts=0"
+      "details": "rows_outside_ts_range=0 (allowed=[1000000000000, 2500000000000])"
     },
     {
       "name": "events_transactionid_consistency",
@@ -52,9 +52,24 @@
       "details": "null_rows=0"
     },
     {
-      "name": "item_properties_min_timestamp",
+      "name": "item_properties_no_empty_strings",
       "passed": true,
-      "details": "rows_below_min_ts=0"
+      "details": "empty_string_rows=0"
+    },
+    {
+      "name": "item_properties_timestamp_range",
+      "passed": true,
+      "details": "rows_outside_ts_range=0 (allowed=[1000000000000, 2500000000000])"
+    },
+    {
+      "name": "item_properties_categoryid_valid_fraction",
+      "passed": true,
+      "details": "bad_cat_fraction=0.000000 (max=0.000000)"
+    },
+    {
+      "name": "item_properties_available_values",
+      "passed": true,
+      "details": "invalid_available_rows=0"
     },
     {
       "name": "category_tree_unique_ids",
@@ -65,11 +80,17 @@
       "name": "category_tree_no_self_loops_or_orphans",
       "passed": true,
       "details": "self_loops=0, orphan_parents=0"
+    },
+    {
+      "name": "category_tree_no_cycles",
+      "passed": true,
+      "details": "unreachable_or_cyclic_categories=0"
     }
   ],
   "summary": {
     "events_rows": 15000,
     "item_properties_rows": 25000,
+    "invalid_category_property_fraction": 0.0,
     "category_tree_rows": 45,
     "event_item_property_coverage": 1.0
   }

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -26,8 +27,17 @@ from src.data.validate import validate_ingested_parquet
 def _get_peak_rss_mb() -> float:
     proc = psutil.Process(os.getpid())
     mem = proc.memory_info()
-    peak_bytes = getattr(mem, "peak_wset", mem.rss)
-    return round(peak_bytes / (1024 * 1024), 2)
+    if hasattr(mem, "peak_wset"):
+        return round(mem.peak_wset / (1024 * 1024), 2)
+    try:
+        import resource
+
+        usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        # macOS reports ru_maxrss in bytes; Linux reports in KiB
+        divisor = (1024 * 1024) if sys.platform == "darwin" else 1024
+        return round(usage / divisor, 2)
+    except ImportError:
+        return round(mem.rss / (1024 * 1024), 2)
 
 
 def run_milestone1(
@@ -89,13 +99,17 @@ def run_milestone1(
         category_tree_parquet=ingest_res.category_tree_parquet,
         cutoff_ts_ms=boundaries.model_train_end,
         output_parquet=processed_dir / "item_snapshot_model_train.parquet",
+        known_items_parquet=split_stats["model_train"].path,
         memory_limit=config.base.compute.duckdb_memory_limit,
         threads=config.base.compute.duckdb_threads,
         compression=config.data.ingestion.parquet_compression,
     )
 
     # 5. User tiers in val strictly from model_train + ranker_train (never touching test)
-    prior_val_pq = processed_dir / "prior_for_val.parquet"
+    interim_dir = config.base.paths.interim_dir
+    interim_dir.mkdir(parents=True, exist_ok=True)
+    prior_val_pq = interim_dir / "prior_for_val.parquet"
+    compression = config.data.ingestion.parquet_compression.upper()
     from src.data.ingest import _sql_path, get_duckdb_connection
 
     conn = get_duckdb_connection(
@@ -109,7 +123,7 @@ def run_milestone1(
                 SELECT * FROM read_parquet('{_sql_path(split_stats["model_train"].path)}')
                 UNION ALL
                 SELECT * FROM read_parquet('{_sql_path(split_stats["ranker_train"].path)}')
-            ) TO '{_sql_path(prior_val_pq)}' (FORMAT PARQUET, COMPRESSION ZSTD);
+            ) TO '{_sql_path(prior_val_pq)}' (FORMAT PARQUET, COMPRESSION {compression});
             """
         )
     finally:

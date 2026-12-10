@@ -15,6 +15,7 @@ validation:
     - "addtocart"
     - "transaction"
   min_timestamp_ms: 1000000000000   # >= 2001-09-09 UTC in ms
+  max_timestamp_ms: 2500000000000   # <= 2049-03-22 UTC in ms
   max_null_fraction_category: 0.0
   fail_on_quality_error: true
 
