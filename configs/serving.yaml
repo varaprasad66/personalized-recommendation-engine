@@ -1,0 +1,19 @@
+api:
+  host: "0.0.0.0"
+  port: 8000
+  default_k: 10
+  max_k: 50
+  use_mmr_reranker: true
+  model_version: "milestone4-lgbm-mmr"
+
+models:
+  model_dir: "models"
+
+redis:
+  url: "redis://localhost:6379/0"
+  ttl_sec: 3600
+  similar_ttl_sec: 86400
+
+postgres:
+  dsn: "postgresql://rec_user:rec_pass@localhost:5432/recommendations"
+  log_recommendations: true

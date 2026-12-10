@@ -233,6 +233,37 @@ class ModelsConfig(BaseModel):
     mlflow: MLflowConfig = Field(default_factory=MLflowConfig)
 
 
+class ServingAPIConfig(BaseModel):
+    host: str = "0.0.0.0"
+    port: int = Field(default=8000, ge=1, le=65535)
+    default_k: int = Field(default=10, ge=1)
+    max_k: int = Field(default=50, ge=1)
+    use_mmr_reranker: bool = True
+    model_version: str = "milestone4-lgbm-mmr"
+
+
+class ServingModelsConfig(BaseModel):
+    model_dir: Path = Path("models")
+
+
+class RedisConfig(BaseModel):
+    url: str = "redis://localhost:6379/0"
+    ttl_sec: int = Field(default=3600, ge=1)
+    similar_ttl_sec: int = Field(default=86400, ge=1)
+
+
+class PostgresConfig(BaseModel):
+    dsn: str = "postgresql://rec_user:rec_pass@localhost:5432/recommendations"
+    log_recommendations: bool = True
+
+
+class ServingConfig(BaseModel):
+    api: ServingAPIConfig = Field(default_factory=ServingAPIConfig)
+    models: ServingModelsConfig = Field(default_factory=ServingModelsConfig)
+    redis: RedisConfig = Field(default_factory=RedisConfig)
+    postgres: PostgresConfig = Field(default_factory=PostgresConfig)
+
+
 class AppConfig(BaseModel):
     base: BaseConfig
     data: DataConfig
@@ -260,3 +291,18 @@ def load_config(
 def load_models_config(models_path: Path = Path("configs/models.yaml")) -> ModelsConfig:
     """Load and validate model and evaluation configuration."""
     return ModelsConfig.model_validate(load_yaml(models_path))
+
+
+def load_serving_config(serving_path: Path = Path("configs/serving.yaml")) -> ServingConfig:
+    """Load and validate serving configuration (with env var overrides)."""
+    import os
+
+    raw = load_yaml(serving_path)
+    cfg = ServingConfig.model_validate(raw)
+    if os.getenv("REDIS_URL"):
+        cfg.redis.url = os.environ["REDIS_URL"]
+    if os.getenv("POSTGRES_DSN"):
+        cfg.postgres.dsn = os.environ["POSTGRES_DSN"]
+    if os.getenv("MODEL_DIR"):
+        cfg.models.model_dir = Path(os.environ["MODEL_DIR"])
+    return cfg
