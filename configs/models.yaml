@@ -14,3 +14,44 @@ popularity:
   half_life_days: 14.0
   exclude_unavailable: true       # Excludes ONLY available=false; keeps available=NULL
   min_interactions: 1
+
+als:
+  factors: 64
+  regularization: 0.05
+  iterations: 15
+  alpha: 40.0
+  log_scale_confidence: true
+  use_gpu: false                  # CPU fallback always supported
+  random_state: 42
+
+content:
+  svd_components: 64
+  max_tfidf_features: 5000
+  min_df: 2
+  random_state: 42
+
+hybrid:
+  weights:
+    als: 0.50
+    content: 0.30
+    popularity: 0.20
+  candidate_pool_k: 100
+
+ranker:
+  candidate_pool_k: 80
+  max_train_users: 5000
+  n_estimators: 120
+  learning_rate: 0.05
+  num_leaves: 31
+  min_child_samples: 20
+  subsample: 0.8
+  colsample_bytree: 0.8
+  random_state: 42
+
+reranker:
+  lambda_relevance: 0.70
+
+mlflow:
+  enabled: true
+  tracking_uri: "sqlite:///mlruns/mlflow.db"
+  experiment_name: "retailrocket-recommender"

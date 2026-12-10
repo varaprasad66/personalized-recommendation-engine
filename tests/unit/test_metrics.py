@@ -76,3 +76,15 @@ def test_coverage_diversity_gini_and_tier_overlap() -> None:
     )
     assert overlaps["light_vs_warm"] == pytest.approx(1 / 3)
     assert overlaps["cold_vs_warm"] == 0.0
+
+
+def test_duplicate_recommendations_do_not_inflate_metrics() -> None:
+    dup_recs = [10, 10, 10]
+    gt = {10}
+    assert hit_rate_at_k(dup_recs, gt, k=3) == 1.0
+    assert recall_at_k(dup_recs, gt, k=3) == 1.0
+    assert precision_at_k(dup_recs, gt, k=3) == pytest.approx(1 / 3)
+    assert ndcg_at_k(dup_recs, gt, k=3) == 1.0
+    assert average_precision_at_k(dup_recs, gt, k=3) == 1.0
+    assert popularity_bias_gini([dup_recs], catalog_size=1, k=3) == 0.0
+    assert intra_list_diversity_category(dup_recs, {10: 1}, k=3) == 0.0

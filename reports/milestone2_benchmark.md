@@ -4,8 +4,8 @@
 - **Device**: `cpu`
 - **Exclude Seen Items**: `False`
 - **Exclude Unavailable (`available=false` only)**: `True`
-- **Elapsed Time**: `0.196s`
-- **Peak Memory**: `69.23 MB`
+- **Elapsed Time**: `0.223s`
+- **Peak Memory**: `69.54 MB`
 
 ## 1. Overall Validation Metrics
 | Model | K | Hit Rate@K | Recall@K | NDCG@K | Coverage@K | Diversity (ILD) | Gini Bias |

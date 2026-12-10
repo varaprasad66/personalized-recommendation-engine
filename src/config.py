@@ -165,9 +165,72 @@ class PopularityConfig(BaseModel):
     min_interactions: int = Field(default=1, ge=1)
 
 
+class ALSConfig(BaseModel):
+    factors: int = Field(default=64, ge=4)
+    regularization: float = Field(default=0.05, ge=0.0)
+    iterations: int = Field(default=15, ge=1)
+    alpha: float = Field(default=40.0, gt=0.0)
+    log_scale_confidence: bool = True
+    use_gpu: bool = False
+    random_state: int = 42
+
+
+class ContentConfig(BaseModel):
+    svd_components: int = Field(default=64, ge=4)
+    max_tfidf_features: int = Field(default=5000, ge=50)
+    min_df: int = Field(default=2, ge=1)
+    random_state: int = 42
+
+
+class HybridWeightsConfig(BaseModel):
+    als: float = Field(default=0.50, ge=0.0)
+    content: float = Field(default=0.30, ge=0.0)
+    popularity: float = Field(default=0.20, ge=0.0)
+
+    @model_validator(mode="after")
+    def check_positive_sum(self) -> HybridWeightsConfig:
+        total = self.als + self.content + self.popularity
+        if total <= 0.0:
+            raise ValueError("Hybrid weights must sum to a positive value")
+        return self
+
+
+class HybridConfig(BaseModel):
+    weights: HybridWeightsConfig = Field(default_factory=HybridWeightsConfig)
+    candidate_pool_k: int = Field(default=100, ge=10)
+
+
+class RankerConfig(BaseModel):
+    candidate_pool_k: int = Field(default=80, ge=10)
+    max_train_users: int = Field(default=5000, ge=10)
+    n_estimators: int = Field(default=120, ge=10)
+    learning_rate: float = Field(default=0.05, gt=0.0)
+    num_leaves: int = Field(default=31, ge=2)
+    min_child_samples: int = Field(default=20, ge=1)
+    subsample: float = Field(default=0.8, gt=0.0, le=1.0)
+    colsample_bytree: float = Field(default=0.8, gt=0.0, le=1.0)
+    random_state: int = 42
+
+
+class RerankerConfig(BaseModel):
+    lambda_relevance: float = Field(default=0.70, ge=0.0, le=1.0)
+
+
+class MLflowConfig(BaseModel):
+    enabled: bool = True
+    tracking_uri: str = "sqlite:///mlruns/mlflow.db"
+    experiment_name: str = "retailrocket-recommender"
+
+
 class ModelsConfig(BaseModel):
     evaluation: EvaluationConfig = Field(default_factory=EvaluationConfig)
     popularity: PopularityConfig = Field(default_factory=PopularityConfig)
+    als: ALSConfig = Field(default_factory=ALSConfig)
+    content: ContentConfig = Field(default_factory=ContentConfig)
+    hybrid: HybridConfig = Field(default_factory=HybridConfig)
+    ranker: RankerConfig = Field(default_factory=RankerConfig)
+    reranker: RerankerConfig = Field(default_factory=RerankerConfig)
+    mlflow: MLflowConfig = Field(default_factory=MLflowConfig)
 
 
 class AppConfig(BaseModel):

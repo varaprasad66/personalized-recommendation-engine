@@ -7,35 +7,50 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 
 
+def _dedupe_top_k(recommended: Sequence[int], k: int) -> list[int]:
+    """Return up to k unique item IDs from recommended[:k] preserving rank order."""
+    if k <= 0 or not recommended:
+        return []
+    seen: set[int] = set()
+    unique: list[int] = []
+    for item in recommended[:k]:
+        if item not in seen:
+            seen.add(item)
+            unique.append(item)
+    return unique
+
+
 def hit_rate_at_k(recommended: Sequence[int], ground_truth: set[int], k: int) -> float:
     """Return 1.0 if at least one item in recommended[:k] is in ground_truth, else 0.0."""
-    if k <= 0 or not recommended or not ground_truth:
+    top_k = _dedupe_top_k(recommended, k)
+    if not top_k or not ground_truth:
         return 0.0
-    top_k = recommended[:k]
     return 1.0 if any(item in ground_truth for item in top_k) else 0.0
 
 
 def recall_at_k(recommended: Sequence[int], ground_truth: set[int], k: int) -> float:
-    """Return |recommended[:k] & ground_truth| / |ground_truth|."""
-    if k <= 0 or not recommended or not ground_truth:
+    """Return |unique(recommended[:k]) & ground_truth| / |ground_truth|."""
+    top_k = _dedupe_top_k(recommended, k)
+    if not top_k or not ground_truth:
         return 0.0
-    hits = sum(1 for item in recommended[:k] if item in ground_truth)
+    hits = sum(1 for item in top_k if item in ground_truth)
     return hits / len(ground_truth)
 
 
 def precision_at_k(recommended: Sequence[int], ground_truth: set[int], k: int) -> float:
-    """Return |recommended[:k] & ground_truth| / k."""
-    if k <= 0 or not recommended:
+    """Return |unique(recommended[:k]) & ground_truth| / k."""
+    top_k = _dedupe_top_k(recommended, k)
+    if not top_k:
         return 0.0
-    hits = sum(1 for item in recommended[:k] if item in ground_truth)
+    hits = sum(1 for item in top_k if item in ground_truth)
     return hits / k
 
 
 def ndcg_at_k(recommended: Sequence[int], ground_truth: set[int], k: int) -> float:
-    """Compute binary-relevance NDCG@K."""
-    if k <= 0 or not recommended or not ground_truth:
+    """Compute binary-relevance NDCG@K over deduplicated top-K recommendations."""
+    top_k = _dedupe_top_k(recommended, k)
+    if not top_k or not ground_truth:
         return 0.0
-    top_k = recommended[:k]
     dcg = 0.0
     for rank, item in enumerate(top_k, start=1):
         if item in ground_truth:
@@ -47,10 +62,10 @@ def ndcg_at_k(recommended: Sequence[int], ground_truth: set[int], k: int) -> flo
 
 
 def average_precision_at_k(recommended: Sequence[int], ground_truth: set[int], k: int) -> float:
-    """Compute Average Precision@K for a single user."""
-    if k <= 0 or not recommended or not ground_truth:
+    """Compute Average Precision@K for a single user over deduplicated top-K."""
+    top_k = _dedupe_top_k(recommended, k)
+    if not top_k or not ground_truth:
         return 0.0
-    top_k = recommended[:k]
     hits = 0
     sum_precisions = 0.0
     for rank, item in enumerate(top_k, start=1):
@@ -85,11 +100,9 @@ def intra_list_diversity_category(
     Pairs where either item lacks a known categoryid contribute 0.0 distance so
     missing metadata never artificially inflates diversity.
     """
-    if k <= 1:
-        return 0.0
-    items = recommended[:k]
+    items = _dedupe_top_k(recommended, k)
     n = len(items)
-    if n < 2:
+    if k <= 1 or n < 2:
         return 0.0
 
     total_pairs = n * (n - 1) // 2
@@ -121,7 +134,7 @@ def popularity_bias_gini(
     counts: Counter[int] = Counter()
     total_recs = 0
     for recs in all_recommendations:
-        top_k = recs[:k]
+        top_k = _dedupe_top_k(recs, k)
         counts.update(top_k)
         total_recs += len(top_k)
 
