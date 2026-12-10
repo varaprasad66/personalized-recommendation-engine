@@ -29,3 +29,8 @@ def test_milestone1_end_to_end_synthetic(tmp_app_config: AppConfig) -> None:
 
     processed_dir = tmp_app_config.base.paths.processed_dir
     assert (processed_dir / "item_snapshot_model_train.parquet").exists()
+
+    # Re-run to verify idempotency and deterministic outputs
+    summary2 = run_milestone1(config=tmp_app_config, use_synthetic=True)
+    assert summary2["events_rows"] == summary["events_rows"]
+    assert summary2["eda_metrics"] == summary["eda_metrics"]

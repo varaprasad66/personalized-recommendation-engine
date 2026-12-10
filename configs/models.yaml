@@ -1,0 +1,16 @@
+evaluation:
+  k_values:
+    - 5
+    - 10
+    - 20
+  exclude_seen: false
+  target_events:
+    - "view"
+    - "addtocart"
+    - "transaction"
+
+popularity:
+  decay_function: "exponential"   # "exponential" | "none"
+  half_life_days: 14.0
+  exclude_unavailable: true       # Excludes ONLY available=false; keeps available=NULL
+  min_interactions: 1

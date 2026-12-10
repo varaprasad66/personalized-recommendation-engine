@@ -1,0 +1,344 @@
+{
+  "evaluation_split": "val",
+  "device": "cpu",
+  "config": {
+    "event_weights": {
+      "view": 1.0,
+      "addtocart": 4.0,
+      "transaction": 8.0
+    },
+    "evaluation": {
+      "k_values": [
+        5,
+        10,
+        20
+      ],
+      "exclude_seen": false,
+      "target_events": [
+        "view",
+        "addtocart",
+        "transaction"
+      ]
+    },
+    "popularity": {
+      "decay_function": "exponential",
+      "half_life_days": 14.0,
+      "exclude_unavailable": true,
+      "min_interactions": 1
+    }
+  },
+  "models": [
+    {
+      "model_name": "popularity_non_decayed",
+      "target_users": 317,
+      "eligible_catalog_size": 350,
+      "empty_recommendation_users": 0,
+      "exclude_seen": false,
+      "k_values": [
+        5,
+        10,
+        20
+      ],
+      "metrics_by_k": {
+        "5": {
+          "overall": {
+            "users": 317,
+            "hit_rate": 0.438486,
+            "recall": 0.27655,
+            "precision": 0.126183,
+            "ndcg": 0.264606,
+            "map": 0.216157,
+            "diversity_category_ild": 0.9
+          },
+          "by_tier": {
+            "warm": {
+              "users": 153,
+              "hit_rate": 0.503268,
+              "recall": 0.209475,
+              "precision": 0.176471,
+              "ndcg": 0.263711,
+              "map": 0.199815,
+              "diversity_category_ild": 0.9
+            },
+            "light": {
+              "users": 114,
+              "hit_rate": 0.385965,
+              "recall": 0.340205,
+              "precision": 0.078947,
+              "ndcg": 0.25846,
+              "map": 0.220322,
+              "diversity_category_ild": 0.9
+            },
+            "cold": {
+              "users": 50,
+              "hit_rate": 0.36,
+              "recall": 0.336667,
+              "precision": 0.08,
+              "ndcg": 0.281356,
+              "map": 0.256667,
+              "diversity_category_ild": 0.9
+            }
+          },
+          "catalog_coverage": 0.014286,
+          "popularity_bias_gini": 0.985714,
+          "tier_overlap_jaccard": {
+            "cold_vs_light": 1.0,
+            "cold_vs_warm": 1.0,
+            "light_vs_warm": 1.0
+          }
+        },
+        "10": {
+          "overall": {
+            "users": 317,
+            "hit_rate": 0.501577,
+            "recall": 0.341367,
+            "precision": 0.087066,
+            "ndcg": 0.27625,
+            "map": 0.213132,
+            "diversity_category_ild": 0.955556
+          },
+          "by_tier": {
+            "warm": {
+              "users": 153,
+              "hit_rate": 0.568627,
+              "recall": 0.273834,
+              "precision": 0.130065,
+              "ndcg": 0.264441,
+              "map": 0.183261,
+              "diversity_category_ild": 0.955556
+            },
+            "light": {
+              "users": 114,
+              "hit_rate": 0.438596,
+              "recall": 0.394591,
+              "precision": 0.045614,
+              "ndcg": 0.276412,
+              "map": 0.227792,
+              "diversity_category_ild": 0.955556
+            },
+            "cold": {
+              "users": 50,
+              "hit_rate": 0.44,
+              "recall": 0.426667,
+              "precision": 0.05,
+              "ndcg": 0.312013,
+              "map": 0.271111,
+              "diversity_category_ild": 0.955556
+            }
+          },
+          "catalog_coverage": 0.028571,
+          "popularity_bias_gini": 0.971429,
+          "tier_overlap_jaccard": {
+            "cold_vs_light": 1.0,
+            "cold_vs_warm": 1.0,
+            "light_vs_warm": 1.0
+          }
+        },
+        "20": {
+          "overall": {
+            "users": 317,
+            "hit_rate": 0.567823,
+            "recall": 0.410584,
+            "precision": 0.059148,
+            "ndcg": 0.293808,
+            "map": 0.215384,
+            "diversity_category_ild": 0.984211
+          },
+          "by_tier": {
+            "warm": {
+              "users": 153,
+              "hit_rate": 0.647059,
+              "recall": 0.355154,
+              "precision": 0.093464,
+              "ndcg": 0.284323,
+              "map": 0.183166,
+              "diversity_category_ild": 0.984211
+            },
+            "light": {
+              "users": 114,
+              "hit_rate": 0.508772,
+              "recall": 0.466228,
+              "precision": 0.027193,
+              "ndcg": 0.295398,
+              "map": 0.23325,
+              "diversity_category_ild": 0.984211
+            },
+            "cold": {
+              "users": 50,
+              "hit_rate": 0.46,
+              "recall": 0.453333,
+              "precision": 0.027,
+              "ndcg": 0.319212,
+              "map": 0.27324,
+              "diversity_category_ild": 0.984211
+            }
+          },
+          "catalog_coverage": 0.057143,
+          "popularity_bias_gini": 0.942857,
+          "tier_overlap_jaccard": {
+            "cold_vs_light": 1.0,
+            "cold_vs_warm": 1.0,
+            "light_vs_warm": 1.0
+          }
+        }
+      }
+    },
+    {
+      "model_name": "popularity_exponential_hl14d",
+      "target_users": 317,
+      "eligible_catalog_size": 350,
+      "empty_recommendation_users": 0,
+      "exclude_seen": false,
+      "k_values": [
+        5,
+        10,
+        20
+      ],
+      "metrics_by_k": {
+        "5": {
+          "overall": {
+            "users": 317,
+            "hit_rate": 0.438486,
+            "recall": 0.27655,
+            "precision": 0.126183,
+            "ndcg": 0.264606,
+            "map": 0.216157,
+            "diversity_category_ild": 0.9
+          },
+          "by_tier": {
+            "warm": {
+              "users": 153,
+              "hit_rate": 0.503268,
+              "recall": 0.209475,
+              "precision": 0.176471,
+              "ndcg": 0.263711,
+              "map": 0.199815,
+              "diversity_category_ild": 0.9
+            },
+            "light": {
+              "users": 114,
+              "hit_rate": 0.385965,
+              "recall": 0.340205,
+              "precision": 0.078947,
+              "ndcg": 0.25846,
+              "map": 0.220322,
+              "diversity_category_ild": 0.9
+            },
+            "cold": {
+              "users": 50,
+              "hit_rate": 0.36,
+              "recall": 0.336667,
+              "precision": 0.08,
+              "ndcg": 0.281356,
+              "map": 0.256667,
+              "diversity_category_ild": 0.9
+            }
+          },
+          "catalog_coverage": 0.014286,
+          "popularity_bias_gini": 0.985714,
+          "tier_overlap_jaccard": {
+            "cold_vs_light": 1.0,
+            "cold_vs_warm": 1.0,
+            "light_vs_warm": 1.0
+          }
+        },
+        "10": {
+          "overall": {
+            "users": 317,
+            "hit_rate": 0.501577,
+            "recall": 0.34561,
+            "precision": 0.088013,
+            "ndcg": 0.278034,
+            "map": 0.214022,
+            "diversity_category_ild": 0.977778
+          },
+          "by_tier": {
+            "warm": {
+              "users": 153,
+              "hit_rate": 0.568627,
+              "recall": 0.282626,
+              "precision": 0.132026,
+              "ndcg": 0.268044,
+              "map": 0.185014,
+              "diversity_category_ild": 0.977778
+            },
+            "light": {
+              "users": 114,
+              "hit_rate": 0.438596,
+              "recall": 0.394591,
+              "precision": 0.045614,
+              "ndcg": 0.276285,
+              "map": 0.22767,
+              "diversity_category_ild": 0.977778
+            },
+            "cold": {
+              "users": 50,
+              "hit_rate": 0.44,
+              "recall": 0.426667,
+              "precision": 0.05,
+              "ndcg": 0.312591,
+              "map": 0.271667,
+              "diversity_category_ild": 0.977778
+            }
+          },
+          "catalog_coverage": 0.028571,
+          "popularity_bias_gini": 0.971429,
+          "tier_overlap_jaccard": {
+            "cold_vs_light": 1.0,
+            "cold_vs_warm": 1.0,
+            "light_vs_warm": 1.0
+          }
+        },
+        "20": {
+          "overall": {
+            "users": 317,
+            "hit_rate": 0.570978,
+            "recall": 0.412161,
+            "precision": 0.059148,
+            "ndcg": 0.293982,
+            "map": 0.215448,
+            "diversity_category_ild": 0.984211
+          },
+          "by_tier": {
+            "warm": {
+              "users": 153,
+              "hit_rate": 0.647059,
+              "recall": 0.351885,
+              "precision": 0.093137,
+              "ndcg": 0.283335,
+              "map": 0.183047,
+              "diversity_category_ild": 0.984211
+            },
+            "light": {
+              "users": 114,
+              "hit_rate": 0.517544,
+              "recall": 0.475,
+              "precision": 0.027632,
+              "ndcg": 0.296976,
+              "map": 0.23337,
+              "diversity_category_ild": 0.984211
+            },
+            "cold": {
+              "users": 50,
+              "hit_rate": 0.46,
+              "recall": 0.453333,
+              "precision": 0.027,
+              "ndcg": 0.319733,
+              "map": 0.273732,
+              "diversity_category_ild": 0.984211
+            }
+          },
+          "catalog_coverage": 0.057143,
+          "popularity_bias_gini": 0.942857,
+          "tier_overlap_jaccard": {
+            "cold_vs_light": 1.0,
+            "cold_vs_warm": 1.0,
+            "light_vs_warm": 1.0
+          }
+        }
+      }
+    }
+  ],
+  "elapsed_sec": 0.196,
+  "peak_rss_mb": 69.23
+}

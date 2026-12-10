@@ -146,6 +146,30 @@ class DataConfig(BaseModel):
     synthetic: SyntheticConfig
 
 
+class EvaluationConfig(BaseModel):
+    k_values: list[int] = Field(default=[5, 10, 20], min_length=1)
+    exclude_seen: bool = False
+    target_events: list[str] = Field(default=["view", "addtocart", "transaction"], min_length=1)
+
+    @model_validator(mode="after")
+    def check_k_values_positive(self) -> EvaluationConfig:
+        if any(k <= 0 for k in self.k_values):
+            raise ValueError("All k_values must be positive integers")
+        return self
+
+
+class PopularityConfig(BaseModel):
+    decay_function: Literal["exponential", "none"] = "exponential"
+    half_life_days: float = Field(default=14.0, gt=0.0)
+    exclude_unavailable: bool = True
+    min_interactions: int = Field(default=1, ge=1)
+
+
+class ModelsConfig(BaseModel):
+    evaluation: EvaluationConfig = Field(default_factory=EvaluationConfig)
+    popularity: PopularityConfig = Field(default_factory=PopularityConfig)
+
+
 class AppConfig(BaseModel):
     base: BaseConfig
     data: DataConfig
@@ -168,3 +192,8 @@ def load_config(
     base_cfg = BaseConfig.model_validate(load_yaml(base_path))
     data_cfg = DataConfig.model_validate(load_yaml(data_path))
     return AppConfig(base=base_cfg, data=data_cfg)
+
+
+def load_models_config(models_path: Path = Path("configs/models.yaml")) -> ModelsConfig:
+    """Load and validate model and evaluation configuration."""
+    return ModelsConfig.model_validate(load_yaml(models_path))

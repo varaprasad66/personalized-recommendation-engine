@@ -18,14 +18,82 @@ from src.data.synthetic import generate_synthetic_retailrocket
 
 
 def test_parse_n_numeric_and_mixed_tokens() -> None:
+    assert parse_n_numeric("n12.5") == 12.5
+    assert parse_n_numeric("12.5") is None
+    assert parse_n_numeric("n0") == 0.0
+    assert parse_n_numeric("n-12.5") == -12.5
     assert parse_n_numeric("n5.000") == 5.0
     assert parse_n_numeric("n-3.675") == -3.675
     assert parse_n_numeric("460429") is None
     assert parse_n_numeric("n") is None
 
-    nums, toks = parse_n_prefixed_tokens("24214 44214 n2017.000 n-1.500")
+    nums, toks = parse_n_prefixed_tokens("24214 44214 n2017.000 n-1.500 12.5")
     assert nums == [2017.0, -1.5]
-    assert toks == ["24214", "44214"]
+    assert toks == ["24214", "44214", "12.5"]
+
+
+def test_snapshot_boundary_exact_cutoff_and_repeated_ingestion(
+    tmp_path: Path, tmp_app_config: AppConfig
+) -> None:
+    raw_dir = tmp_path / "raw_exact"
+    raw_dir.mkdir(parents=True)
+    with (raw_dir / "category_tree.csv").open("w", newline="", encoding="utf-8") as f:
+        csv.writer(f).writerows([["categoryid", "parentid"], [10, ""]])
+    with (raw_dir / "events.csv").open("w", newline="", encoding="utf-8") as f:
+        csv.writer(f).writerows(
+            [
+                ["timestamp", "visitorid", "event", "itemid", "transactionid"],
+                [1_433_116_800_000, 1, "view", 55, ""],
+            ]
+        )
+    # Before cutoff (100), exactly at cutoff (200), and after cutoff (300)
+    with (raw_dir / "item_properties_part1.csv").open("w", newline="", encoding="utf-8") as f:
+        csv.writer(f).writerows(
+            [
+                ["timestamp", "itemid", "property", "value"],
+                [1_433_116_800_100, 55, "790", "n10.000"],
+                [1_433_116_800_200, 55, "available", "1"],
+            ]
+        )
+    with (raw_dir / "item_properties_part2.csv").open("w", newline="", encoding="utf-8") as f:
+        csv.writer(f).writerows(
+            [
+                ["timestamp", "itemid", "property", "value"],
+                [1_433_116_800_200, 55, "790", "n20.000"],
+                [1_433_116_800_300, 55, "available", "0"],
+            ]
+        )
+
+    proc1 = tmp_path / "proc1"
+    proc2 = tmp_path / "proc2"
+    res1 = ingest_raw_to_parquet(raw_dir=raw_dir, processed_dir=proc1, config=tmp_app_config)
+    res2 = ingest_raw_to_parquet(raw_dir=raw_dir, processed_dir=proc2, config=tmp_app_config)
+    assert res1.events_row_count == res2.events_row_count
+    assert res1.item_properties_row_count == res2.item_properties_row_count
+
+    snap1 = extract_item_snapshot_asof(
+        res1.item_properties_parquet,
+        res1.category_tree_parquet,
+        cutoff_ts_ms=1_433_116_800_200,
+        output_parquet=proc1 / "snap.parquet",
+        memory_limit="1GB",
+        threads=1,
+    )
+    snap2 = extract_item_snapshot_asof(
+        res2.item_properties_parquet,
+        res2.category_tree_parquet,
+        cutoff_ts_ms=1_433_116_800_200,
+        output_parquet=proc2 / "snap.parquet",
+        memory_limit="1GB",
+        threads=1,
+    )
+    conn = duckdb.connect(":memory:")
+    r1 = conn.execute(f"SELECT * FROM read_parquet('{snap1.as_posix()}')").fetchall()
+    r2 = conn.execute(f"SELECT * FROM read_parquet('{snap2.as_posix()}')").fetchall()
+    conn.close()
+    assert r1 == r2
+    assert r1[0][1] == 1_433_116_800_200
+    assert r1[0][6] is True
 
 
 def test_point_in_time_snapshot_prevents_future_leakage(
@@ -80,7 +148,7 @@ def test_point_in_time_snapshot_prevents_future_leakage(
 
 
 def test_parse_n_numeric_rejects_non_finite_and_malformed() -> None:
-    for bad in ["", "n", "ninf", "n-inf", "nnan", "nNaN", "n12.3.4", "abc"]:
+    for bad in ["", "   ", "n", "ninf", "n-inf", "nnan", "nNaN", "inf", "nan", "n12.3.4", "abc"]:
         assert parse_n_numeric(bad) is None
 
 
