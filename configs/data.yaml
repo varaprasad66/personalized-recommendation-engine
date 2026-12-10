@@ -1,0 +1,48 @@
+raw_files:
+  events: "events.csv"
+  item_properties_parts:
+    - "item_properties_part1.csv"
+    - "item_properties_part2.csv"
+  category_tree: "category_tree.csv"
+
+ingestion:
+  parquet_compression: "zstd"
+  deduplicate_events: true
+
+validation:
+  allowed_events:
+    - "view"
+    - "addtocart"
+    - "transaction"
+  min_timestamp_ms: 1000000000000   # >= 2001-09-09 UTC in ms
+  max_null_fraction_category: 0.0
+  fail_on_quality_error: true
+
+temporal_split:
+  # Explicit mode: "ratio" or "explicit_timestamps"
+  # Ratios must sum to 1.0 across the 4 strictly ordered windows:
+  # model_train < ranker_train < val < test
+  mode: "ratio"
+  ratios:
+    model_train: 0.60
+    ranker_train: 0.15
+    val: 0.10
+    test: 0.15
+  # Used only when mode == "explicit_timestamps" (Unix epoch ms, exclusive upper bounds)
+  explicit_cutoffs_ms:
+    model_train_end: null
+    ranker_train_end: null
+    val_end: null
+  # User activity tiers computed strictly from history prior to evaluation window
+  user_tiers:
+    warm_min_events: 5
+    light_min_events: 1
+
+synthetic:
+  num_visitors: 1200
+  num_items: 400
+  num_categories: 45
+  num_events: 15000
+  num_property_snapshots: 25000
+  start_timestamp_ms: 1433116800000   # 2015-06-01T00:00:00Z
+  duration_days: 120

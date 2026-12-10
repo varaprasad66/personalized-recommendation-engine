@@ -1,0 +1,22 @@
+project:
+  name: "personalized-recommendation-engine"
+  random_seed: 42
+
+paths:
+  raw_dir: "data/raw"
+  interim_dir: "data/interim"
+  processed_dir: "data/processed"
+  reports_dir: "reports"
+  synthetic_dir: "data/synthetic"
+
+compute:
+  device: "auto"            # "auto" | "cpu" | "cuda" (CPU fallback always supported)
+  duckdb_memory_limit: "8GB"
+  duckdb_threads: 4
+
+events:
+  weights:
+    view: 1.0
+    addtocart: 4.0
+    transaction: 8.0
+  decay_half_life_days: 14.0

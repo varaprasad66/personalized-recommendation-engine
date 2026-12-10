@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Recommendation Engine Data, Artifacts & Local DBs
+data/
+*.csv
+*.parquet
+*.duckdb
+*.duckdb.wal
+models/
+mlruns/
+artifacts/
+

@@ -1,0 +1,80 @@
+{
+  "data_source": "synthetic-retailrocket-schema",
+  "overview": {
+    "total_events": 15000,
+    "unique_visitors": 1016,
+    "unique_items": 400,
+    "item_property_rows": 25000,
+    "categories_count": 45,
+    "matrix_sparsity": 0.963091,
+    "min_timestamp_ms": 1433116987456,
+    "max_timestamp_ms": 1443484734467,
+    "min_iso": "2015-06-01 00:03:07 UTC",
+    "max_iso": "2015-09-28 23:58:54 UTC"
+  },
+  "event_breakdown": {
+    "view": 14076,
+    "addtocart": 619,
+    "transaction": 305
+  },
+  "funnel_ratios": {
+    "addtocart_per_view": 0.044,
+    "transaction_per_view": 0.0217,
+    "transaction_per_addtocart": 0.4927
+  },
+  "user_activity": {
+    "mean_events": 14.76,
+    "median_events": 3.0,
+    "p90_events": 16.0,
+    "max_events": 3047,
+    "single_event_visitor_share": 0.2618
+  },
+  "item_activity": {
+    "mean_events": 37.5,
+    "median_events": 14.0,
+    "p90_events": 57.1,
+    "max_events": 2017
+  },
+  "point_in_time_snapshot_model_train_end": {
+    "cutoff_ts_ms": 1439340586869,
+    "cutoff_iso": "2015-08-12 00:49:46 UTC",
+    "snapshot_items": 400,
+    "available_items": 350,
+    "max_category_depth": 4
+  },
+  "temporal_splits": {
+    "model_train": {
+      "rows": 9000,
+      "visitors": 857,
+      "items": 400,
+      "min_iso": "2015-06-01 00:03:07 UTC",
+      "max_iso": "2015-08-12 00:42:57 UTC"
+    },
+    "ranker_train": {
+      "rows": 2250,
+      "visitors": 446,
+      "items": 340,
+      "min_iso": "2015-08-12 01:00:01 UTC",
+      "max_iso": "2015-08-30 01:19:40 UTC"
+    },
+    "val": {
+      "rows": 1500,
+      "visitors": 317,
+      "items": 299,
+      "min_iso": "2015-08-30 01:59:41 UTC",
+      "max_iso": "2015-09-10 16:18:39 UTC"
+    },
+    "test": {
+      "rows": 2250,
+      "visitors": 430,
+      "items": 340,
+      "min_iso": "2015-09-10 16:50:41 UTC",
+      "max_iso": "2015-09-28 23:58:54 UTC"
+    }
+  },
+  "val_user_tiers_from_prior_history": {
+    "warm": 171,
+    "light": 106,
+    "cold": 40
+  }
+}

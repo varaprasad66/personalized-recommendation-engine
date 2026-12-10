@@ -1,0 +1,76 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "schema_events",
+      "passed": true,
+      "details": "OK"
+    },
+    {
+      "name": "schema_item_properties",
+      "passed": true,
+      "details": "OK"
+    },
+    {
+      "name": "schema_category_tree",
+      "passed": true,
+      "details": "OK"
+    },
+    {
+      "name": "events_non_empty",
+      "passed": true,
+      "details": "total_rows=15000"
+    },
+    {
+      "name": "events_no_null_core_columns",
+      "passed": true,
+      "details": "null_core_rows=0"
+    },
+    {
+      "name": "events_allowed_values",
+      "passed": true,
+      "details": "invalid_event_rows=0"
+    },
+    {
+      "name": "events_min_timestamp",
+      "passed": true,
+      "details": "rows_below_min_ts=0"
+    },
+    {
+      "name": "events_transactionid_consistency",
+      "passed": true,
+      "details": "missing_tx_id=0, unexpected_tx_id=0"
+    },
+    {
+      "name": "item_properties_non_empty",
+      "passed": true,
+      "details": "total_rows=25000"
+    },
+    {
+      "name": "item_properties_no_nulls",
+      "passed": true,
+      "details": "null_rows=0"
+    },
+    {
+      "name": "item_properties_min_timestamp",
+      "passed": true,
+      "details": "rows_below_min_ts=0"
+    },
+    {
+      "name": "category_tree_unique_ids",
+      "passed": true,
+      "details": "total=45, distinct=45, nulls=0"
+    },
+    {
+      "name": "category_tree_no_self_loops_or_orphans",
+      "passed": true,
+      "details": "self_loops=0, orphan_parents=0"
+    }
+  ],
+  "summary": {
+    "events_rows": 15000,
+    "item_properties_rows": 25000,
+    "category_tree_rows": 45,
+    "event_item_property_coverage": 1.0
+  }
+}
