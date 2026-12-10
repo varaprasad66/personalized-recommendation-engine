@@ -49,5 +49,21 @@ services:
       timeout: 5s
       retries: 5
 
+  streamlit:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.streamlit
+    ports:
+      - "8501:8501"
+    environment:
+      API_URL: http://api:8000
+    volumes:
+      - ../models:/app/models:ro
+      - ../reports:/app/reports:ro
+      - ../configs:/app/configs:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   pg_data:

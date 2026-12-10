@@ -2,37 +2,52 @@
 
 Production-oriented e-commerce recommendation engine built on the **Retailrocket** dataset schema, designed for **16 GB RAM** and **16 GB GPU VRAM (with full CPU fallback)**.
 
-## Architectural Roadmap
+## Architecture Overview
 
-1. **Milestone 1 (Implemented)**: Repository scaffolding, Pydantic YAML configuration, DuckDB + Parquet out-of-core ingestion, schema & data quality validation, point-in-time `item_properties` snapshots, 4-way leak-free temporal splitting (`model_train` / `ranker_train` / `val` / `test`), and initial EDA reporting.
-2. **Milestone 2 (Planned)**: Leak-free evaluation harness (`Precision@K`, `Recall@K`, `NDCG@K`, `MAP@K`, `Hit Rate@K`, Popularity Bias, Catalog Coverage, Diversity, and Warm/Light/Cold user slices) + Time-Decayed Popularity baseline.
-3. **Milestone 3 (Planned)**: Implicit ALS Collaborative Filtering (CPU/GPU fallback), Content-Based Filtering (TF-IDF + SVD), and Weighted Hybrid baseline.
-4. **Milestone 4 (Planned)**: Two-stage LightGBM LambdaRank hybrid ranker (deferred until the first four approaches are independently benchmarked) + cold-start strategies + MMR diversification.
-5. **Milestone 5–6 (Planned)**: PostgreSQL, Redis, FastAPI, MLflow, Docker Compose, Streamlit demo, Prometheus monitoring, and CI/CD.
-
-## Hardware & Runtime Compatibility
-
-- **Python**: Compatible with Python 3.11+ (tested on Windows).
-- **Memory Budget**: DuckDB streams large CSVs (`item_properties` ~20.2M rows) out-of-core to compressed Parquet within a configurable `memory_limit` (default `8GB` for 16 GB RAM hosts).
-- **Compute**: CPU-first (`device: "auto"` with full CPU fallback; no CUDA GPU required for Milestone 1).
+- **Data Foundation (Milestone 1)**: DuckDB + ZSTD Parquet out-of-core ingestion, `n`-prefixed numeric parsing, 17-check data quality validation (including multi-node category cycle detection), point-in-time `item_properties` snapshots (`timestamp <= cutoff_ts_ms`), and leak-free 4-way temporal splitting (`model_train` < `ranker_train` < `val` < `test`).
+- **Evaluation Harness & Popularity Baselines (Milestone 2)**: `Hit Rate@K`, `Recall@K`, `Precision@K`, `NDCG@K`, `MAP@K`, `Catalog Coverage@K`, `Category ILD@K`, `Catalog Gini Bias`, and `Tier Overlap` across `warm`, `light`, and `cold` user slices, plus Non-Decayed and Exponential Time-Decayed Popularity baselines.
+- **Core Personalized Models (Milestone 3)**:
+  - **Collaborative Filtering**: Implicit ALS (`implicit`) over DuckDB-aggregated sparse CSR matrices with log-scaled confidence ($1 + \alpha \log(1 + r_{ui})$) and CPU fallback.
+  - **Content-Based**: Point-in-time `TfidfVectorizer` + `TruncatedSVD` + L2 normalization with item-to-item similarity and session cold-start support.
+  - **Weighted Hybrid**: Min-max normalized candidate blending with popularity fallback.
+- **Two-Stage Hybrid Ranker & Tracking (Milestone 4)**:
+  - **LightGBM LambdaRank**: 18-feature two-stage ranker trained strictly on `ranker_train` using `model_train` prior features.
+  - **MMR Reranker**: Maximal Marginal Relevance post-ranking diversification.
+  - **MLflow**: SQLite-backed experiment tracking (`mlruns/mlflow.db`).
+- **Serving & UI (Milestones 5–6)**:
+  - **FastAPI** (`/health`, `/v1/recommendations/{visitor_id}`, `/v1/similar-items/{itemid}`, `/v1/events`, `/metrics`).
+  - **PostgreSQL & Redis**: Resilient operational logging and caching with graceful degradation.
+  - **Prometheus** metrics, **Docker Compose** stack, **Streamlit** demo, and **GitHub Actions** CI.
 
 ## Dataset Policy
 
 Raw Retailrocket CSVs are **not** included or automatically downloaded. See [docs/DATA_LICENSE.md](docs/DATA_LICENSE.md) for licensing and setup instructions.
 
-## Running Milestone 1
+## Quickstart (Local `.venv`)
 
 ```powershell
-# Activate virtual environment
-.\.venv\Scripts\Activate.ps1
+# 1. Run Milestone 1 (synthetic Retailrocket-schema data; omit --synthetic for real data in data/raw/)
+.\.venv\Scripts\python.exe -m src.pipelines.run_milestone1 --synthetic
 
-# Run Milestone 1 pipeline on a deterministic synthetic Retailrocket-schema dataset
-python -m src.pipelines.run_milestone1 --synthetic
+# 2. Run Milestone 2-4 training & validation benchmarks
+.\.venv\Scripts\python.exe -m src.pipelines.run_milestone2
+.\.venv\Scripts\python.exe -m src.pipelines.run_milestone3
+.\.venv\Scripts\python.exe -m src.pipelines.run_milestone4
 
-# Run Milestone 1 pipeline on real Retailrocket CSVs placed in data/raw/
-python -m src.pipelines.run_milestone1
+# 3. Start FastAPI service & Streamlit demo
+.\.venv\Scripts\uvicorn.exe src.serving.app:app --host 0.0.0.0 --port 8000
+.\.venv\Scripts\streamlit.exe run src/ui/streamlit_app.py
 
-# Run linter and tests
-ruff check src tests
-pytest -v
+# 4. Run linter and full test suite
+.\.venv\Scripts\python.exe -m ruff check src tests
+.\.venv\Scripts\python.exe -m pytest -v
 ```
+
+## Docker Compose
+
+```powershell
+docker compose -f docker/docker-compose.yml up --build
+```
+- FastAPI: `http://localhost:8000/docs`
+- Streamlit UI: `http://localhost:8501`
+- Prometheus Metrics: `http://localhost:8000/metrics`
