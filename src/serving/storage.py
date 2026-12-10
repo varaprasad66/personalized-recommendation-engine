@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 import uuid
 from typing import Any
 
@@ -11,60 +12,86 @@ import redis
 
 
 class RedisCache:
-    """Thin Redis wrapper with graceful fallback when Redis is unavailable."""
+    """Thin Redis wrapper with circuit-breaker cooldown when Redis is unavailable."""
 
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, cooldown_sec: float = 30.0) -> None:
         self.url = url
+        self.cooldown_sec = cooldown_sec
+        self._unhealthy_until: float = 0.0
         self._client = redis.Redis.from_url(
             url,
             decode_responses=True,
-            socket_connect_timeout=1.0,
-            socket_timeout=1.0,
+            socket_connect_timeout=0.5,
+            socket_timeout=0.5,
         )
 
+    def _in_cooldown(self) -> bool:
+        return time.monotonic() < self._unhealthy_until
+
+    def _trip_circuit(self) -> None:
+        self._unhealthy_until = time.monotonic() + self.cooldown_sec
+
     def ping(self) -> bool:
+        if self._in_cooldown():
+            return False
         try:
             return bool(self._client.ping())
         except redis.RedisError:
+            self._trip_circuit()
             return False
 
     def get_recommendations(self, visitor_id: int) -> dict[str, Any] | None:
+        if self._in_cooldown():
+            return None
         try:
             raw = self._client.get(f"rec:user:{visitor_id}")
             return json.loads(raw) if raw else None
         except (redis.RedisError, json.JSONDecodeError):
+            self._trip_circuit()
             return None
 
     def set_recommendations(
         self, visitor_id: int, payload: dict[str, Any], ttl_sec: int
     ) -> bool:
+        if self._in_cooldown():
+            return False
         try:
             self._client.setex(f"rec:user:{visitor_id}", ttl_sec, json.dumps(payload))
             return True
         except redis.RedisError:
+            self._trip_circuit()
             return False
 
     def invalidate_user(self, visitor_id: int) -> bool:
+        if self._in_cooldown():
+            return False
         try:
             self._client.delete(f"rec:user:{visitor_id}")
             return True
         except redis.RedisError:
+            self._trip_circuit()
             return False
 
     def get_similar_items(self, item_id: int) -> list[dict[str, Any]] | None:
+        if self._in_cooldown():
+            return None
         try:
             raw = self._client.get(f"rec:sim:{item_id}")
             return json.loads(raw) if raw else None
         except (redis.RedisError, json.JSONDecodeError):
+            self._trip_circuit()
             return None
 
     def set_similar_items(
         self, item_id: int, items: list[dict[str, Any]], ttl_sec: int
     ) -> bool:
+        if self._in_cooldown():
+            return False
         try:
             self._client.setex(f"rec:sim:{item_id}", ttl_sec, json.dumps(items))
             return True
         except redis.RedisError:
+            self._trip_circuit()
             return False
 
 
@@ -109,27 +136,41 @@ class PostgresStore:
     );
     """
 
-    def __init__(self, dsn: str) -> None:
+    def __init__(self, dsn: str, cooldown_sec: float = 30.0) -> None:
         self.dsn = dsn
+        self.cooldown_sec = cooldown_sec
+        self._unhealthy_until: float = 0.0
+
+    def _in_cooldown(self) -> bool:
+        return time.monotonic() < self._unhealthy_until
+
+    def _trip_circuit(self) -> None:
+        self._unhealthy_until = time.monotonic() + self.cooldown_sec
 
     def _connect(self):
-        return psycopg2.connect(self.dsn, connect_timeout=2)
+        return psycopg2.connect(self.dsn, connect_timeout=1)
 
     def ping(self) -> bool:
+        if self._in_cooldown():
+            return False
         try:
             with self._connect() as conn, conn.cursor() as cur:
                 cur.execute("SELECT 1;")
                 return True
         except psycopg2.Error:
+            self._trip_circuit()
             return False
 
     def ensure_schema(self) -> bool:
+        if self._in_cooldown():
+            return False
         try:
             with self._connect() as conn, conn.cursor() as cur:
                 cur.execute(self.SCHEMA_SQL)
                 conn.commit()
             return True
         except psycopg2.Error:
+            self._trip_circuit()
             return False
 
     def log_recommendation(
@@ -140,6 +181,8 @@ class PostgresStore:
         items: list[dict[str, Any]],
         latency_ms: float,
     ) -> bool:
+        if self._in_cooldown():
+            return False
         try:
             with self._connect() as conn, conn.cursor() as cur:
                 cur.execute(
@@ -162,6 +205,7 @@ class PostgresStore:
                 conn.commit()
             return True
         except psycopg2.Error:
+            self._trip_circuit()
             return False
 
     def log_feedback_event(
@@ -171,6 +215,8 @@ class PostgresStore:
         event_type: str,
         event_ts: int,
     ) -> bool:
+        if self._in_cooldown():
+            return False
         try:
             with self._connect() as conn, conn.cursor() as cur:
                 cur.execute(
@@ -183,4 +229,5 @@ class PostgresStore:
                 conn.commit()
             return True
         except psycopg2.Error:
+            self._trip_circuit()
             return False

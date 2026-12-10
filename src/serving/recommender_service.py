@@ -6,6 +6,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from fastapi import BackgroundTasks
+
 from src.config import ServingConfig
 from src.models.collaborative import ALSRecommender
 from src.models.content import ContentRecommender
@@ -100,6 +102,7 @@ class RecommenderService:
         k: int | None = None,
         recent_items: list[int] | None = None,
         exclude_seen: bool = True,
+        background_tasks: BackgroundTasks | None = None,
     ) -> RecommendationResponse:
         if not self.models_loaded or self.popularity is None:
             raise RuntimeError("Models are not loaded.")
@@ -187,13 +190,23 @@ class RecommenderService:
             )
 
         if self.config.postgres.log_recommendations:
-            self.postgres.log_recommendation(
-                visitor_id=visitor_id,
-                model_version=self.config.api.model_version,
-                strategy=strategy,
-                items=raw_items,
-                latency_ms=latency_ms,
-            )
+            if background_tasks is not None:
+                background_tasks.add_task(
+                    self.postgres.log_recommendation,
+                    visitor_id=visitor_id,
+                    model_version=self.config.api.model_version,
+                    strategy=strategy,
+                    items=raw_items,
+                    latency_ms=latency_ms,
+                )
+            else:
+                self.postgres.log_recommendation(
+                    visitor_id=visitor_id,
+                    model_version=self.config.api.model_version,
+                    strategy=strategy,
+                    items=raw_items,
+                    latency_ms=latency_ms,
+                )
 
         RECOMMENDATION_REQUESTS.labels(strategy=strategy, status="ok").inc()
         RECOMMENDATION_LATENCY.labels(strategy=strategy).observe(latency_ms / 1000.0)

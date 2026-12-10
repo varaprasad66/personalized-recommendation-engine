@@ -121,6 +121,14 @@ def test_fastapi_endpoints_and_graceful_degradation(
     bad_resp = client.get("/v1/recommendations/1?recent_items=not_an_int")
     assert bad_resp.status_code == 422
 
+    too_many = ",".join(str(i) for i in range(51))
+    too_many_resp = client.get(f"/v1/recommendations/1?recent_items={too_many}")
+    assert too_many_resp.status_code == 422
+
+    # Circuit breaker should now be active for both unreachable Redis and Postgres
+    assert svc.redis._in_cooldown() is True
+    assert svc.postgres._in_cooldown() is True
+
     sim_resp = client.get(f"/v1/similar-items/{sample_item}?k=5")
     assert sim_resp.status_code == 200
     assert len(sim_resp.json()["items"]) == 5

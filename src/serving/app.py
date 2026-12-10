@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from src.config import load_serving_config
@@ -56,10 +56,11 @@ def create_app(service: RecommenderService | None = None) -> FastAPI:
     @app.get("/v1/recommendations/{visitor_id}", response_model=RecommendationResponse)
     def recommend_for_visitor(
         visitor_id: int,
+        background_tasks: BackgroundTasks,
         k: int = Query(default=10, ge=1, le=100),
         recent_items: str | None = Query(
             default=None,
-            description="Comma-separated item IDs for session cold-start context",
+            description="Comma-separated item IDs (max 50) for session cold-start context",
         ),
         exclude_seen: bool = Query(default=True),
     ) -> RecommendationResponse:
@@ -72,11 +73,16 @@ def create_app(service: RecommenderService | None = None) -> FastAPI:
                 raise HTTPException(
                     status_code=422, detail="recent_items must be comma-separated integers"
                 ) from exc
+            if len(parsed_recent) > 50:
+                raise HTTPException(
+                    status_code=422, detail="recent_items cannot exceed 50 items"
+                )
         return svc.get_recommendations(
             visitor_id=visitor_id,
             k=k,
             recent_items=parsed_recent,
             exclude_seen=exclude_seen,
+            background_tasks=background_tasks,
         )
 
     @app.get("/v1/similar-items/{itemid}", response_model=SimilarItemsResponse)
